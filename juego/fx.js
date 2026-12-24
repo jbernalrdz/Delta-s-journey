@@ -23,7 +23,7 @@ float nb(vec2 q){ return ns(q)*.54+ns(q*2.1+7.)*.29+ns(q*4.6+3.)*.17; }
 float es(vec2 p, float c, float um){ vec2 g=floor(p/c), f=mod(p,c); float h=hs(g*.37+c), k=hs(g*.91+3.); vec2 o=floor(vec2(hs(g+5.),hs(g+9.))*(c-2.)); return step(um,h)*step(o.x,f.x)*step(f.x,o.x+.99)*step(o.y,f.y)*step(f.y,o.y+.99)*(.45+.55*sin(T*(1.5+k*3.)+k*40.)); }
 vec3 cosmo(vec3 c, vec2 px, float m){ if(CO.a<.01) return c; vec2 v=px-G.xy, q=v/vec2(78.,58.); float t=T*.045;
  vec2 r=vec2(ns(q*1.1+vec2(t,-t*.6)),ns(q*1.1+vec2(-t*.7,t)+4.)); float n=nb(q+r*2.2+vec2(t*.6,-t)), f=nb(q*1.7-r*1.6+vec2(-t,t*.5)+11.);
- float neb=smoothstep(.42,.78,n), fil=pow(1.-abs(f*2.-1.),7.)*smoothstep(.35,.6,n), cer=exp(-dot((px-CB)/vec2(74.,58.),(px-CB)/vec2(74.,58.)));
+ float neb=smoothstep(.42,.78,n), fil=pow(max(1.-abs(f*2.-1.),0.),7.)*smoothstep(.35,.6,n), cer=exp(-dot((px-CB)/vec2(74.,58.),(px-CB)/vec2(74.,58.)));
  vec3 hondo=mix(CO.rgb*CO.rgb*.05,vec3(.01,.008,.035),.6), luz=CO.rgb*(neb*.075+fil*.17+cer*.1)+vec3(.9,.95,1.)*pow(neb*fil,2.)*.12;
  float s=es(px,9.,.8)+es(px+31.,17.,.55)*1.5; luz+=mix(vec3(1.),CO.rgb,.35)*max(s,0.)*.75;
  return mix(c,c*mix(.2,.15,m)+hondo*m+luz*mix(.35,1.,m),CO.a); }
@@ -47,18 +47,18 @@ void main(){ vec4 c=texture(t,uv); if(mode>3.5){ o=vec4(0.,0.,0.,smoothstep(.05,
  vec2 e=vec2(ar-al,ad-au), g=vec2(-e.x*flip,e.y)*1.5+vec2(l0*flip,-l1)*.75; vec3 nn=normalize(vec3(g,.62));
  vec3 n=normalize(vec3(.7071,-.7071,0.)*nn.x+vec3(-.3536,-.3536,.866)*nn.y+CAM*nn.z);
  vec2 b=FT.zw; float dx=(pos.x-FT.x)*.354; vec3 p=vec3(b+vec2(dx,-dx)+9.,max(0.,FT.y-pos.y)*.5775);
- vec3 sp; vec3 li=lit(p,n,.35,vec4(0.),sp); vec3 alb=pow(s,vec3(2.2)); float rim=pow(1.-nn.z,2.5);
+ vec3 sp; vec3 li=lit(p,n,.35,vec4(0.),sp); vec3 alb=pow(s,vec3(2.2)); float rim=pow(max(1.-nn.z,0.),2.5);
  float gl=smoothstep(.12,.32,s.b-s.r)*smoothstep(.72,.95,mx)+smoothstep(.3,.45,s.g-s.r)*smoothstep(.55,.75,mx)+smoothstep(.3,.5,min(s.r,s.b)-s.g)*smoothstep(.7,.95,mx);
  // Dentro del lugar: tinte del ambiente, luz del fondo en los bordes, rebote del piso y pies en penumbra
  vec3 am=en(FT.xy-vec2(0.,70.),5.), fl=en(FT.xy+vec2(0.,10.),4.); vec3 tn=mix(vec3(1.),clamp(am/max(dot(am,vec3(.3,.5,.2)),.01),.35,1.9),.52-.24*CO.a);
  float bl=textureLod(t,uv-vec2(tx.x*3.5,0.),1.).a, br=textureLod(t,uv+vec2(tx.x*3.5,0.),1.).a, bu=textureLod(t,uv-vec2(0.,tx.y*3.5),1.).a, up=FT.y-pos.y;
- vec3 wr=en(pos-vec2(26.*flip,0.),3.)*(1.-bl)+en(pos+vec2(26.*flip,0.),3.)*(1.-br)+en(pos-vec2(0.,30.),3.)*(1.-bu); float pie=smoothstep(54.,-4.,up);
- vec3 col=alb*(li*1.6+.42*pow(DV.x,.6))*tn*(1.-.42*pie)+wr*(.2-.08*CO.a)*(.04+1.5*alb+.25*mx*mx)+fl*alb*smoothstep(110.,0.,up)*max(0.,.35-nn.y)*.8+am*.012;
- o=vec4((col+sp*.3*mx+li*rim*.12*tn+alb*gl*2.2+vec3(1.)*hit*1.6)*c.a,c.a); }`,
+ vec3 wr=en(pos-vec2(26.*flip,0.),3.)*(1.-bl)+en(pos+vec2(26.*flip,0.),3.)*(1.-br)+en(pos-vec2(0.,30.),3.)*(1.-bu); float pie=1.-smoothstep(-4.,54.,up);
+ vec3 col=alb*(li*1.6+.42*pow(DV.x,.6))*tn*(1.-.42*pie)+wr*(.2-.08*CO.a)*(.04+1.5*alb+.25*mx*mx)+fl*alb*(1.-smoothstep(0.,110.,up))*max(0.,.35-nn.y)*.8+am*.012;
+ o=vec4((col+sp*.3*mx+li*rim*.12*tn+alb*gl*2.2+vec3(1.)*hit*1.6)*c.a,c.a); o=clamp(o,0.,40.); }`,
     blob: `in vec2 uv,pos,q; out vec4 o; uniform vec4 tint; uniform float mode,T;
-void main(){ vec2 e=q*2.-1.; float r=length(e); if(mode>.5){ float k=pow(clamp(1.-r,0.,1.),2.2); o=vec4(tint.rgb*k*tint.a,0.); } else o=vec4(0.,0.,0.,smoothstep(1.,.35,r)*tint.a); }`,
+void main(){ vec2 e=q*2.-1.; float r=length(e); if(mode>.5){ float k=pow(clamp(1.-r,0.,1.),2.2); o=vec4(tint.rgb*k*tint.a,0.); } else o=vec4(0.,0.,0.,(1.-smoothstep(.35,1.,r))*tint.a); }`,
     shadow: `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t; void main(){ o=vec4(textureLod(t,uv,2.).a*mix(.35,.92,q.y)); }`,
-    bright: `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t; uniform vec2 tx; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++) c+=min(texture(t,uv+tx*vec2(i%2*2-1,i/2*2-1)).rgb,vec3(9.)); c*=.25; float m=max(c.r,max(c.g,c.b)); o=vec4(c*smoothstep(.85,1.9,m),1.); }`,
+    bright: `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t; uniform vec2 tx; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++) c+=clamp(texture(t,uv+tx*vec2(i%2*2-1,i/2*2-1)).rgb,0.,9.); c*=.25; float m=max(c.r,max(c.g,c.b)); o=vec4(c*smoothstep(.85,1.9,m),1.); }`,
     blur: `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t; uniform vec2 tx; void main(){ vec3 c=texture(t,uv).rgb*.227; c+=(texture(t,uv+tx*1.385).rgb+texture(t,uv-tx*1.385).rgb)*.316+(texture(t,uv+tx*3.23).rgb+texture(t,uv-tx*3.23).rgb)*.0703; o=vec4(c,1.); }`,
     post: `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t,b1,b2; uniform vec4 W[3]; uniform vec4 heat; uniform vec2 C; uniform float T,dim,flash,ca,calm;
 void main(){ vec2 u=vec2(uv.x,uv.y), s=vec2(u.x,1.-u.y)*C, off=vec2(0.); float gl=0.;
@@ -69,7 +69,7 @@ void main(){ vec2 u=vec2(uv.x,uv.y), s=vec2(u.x,1.-u.y)*C, off=vec2(0.); float g
  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/170.; o=vec4(mix(c,vec3(1.),flash),1.); }`,
   };
   const PVS = HEAD + `in vec2 p,k; in vec4 c; uniform vec2 C,S; uniform vec3 K; out vec4 v; out vec2 q; void main(){ v=c; q=k; vec2 s=(p-K.xy)*K.z+K.xy+S; gl_Position=vec4(s.x/C.x*2.-1.,1.-s.y/C.y*2.,0.,1.); }`;
-  const PFS = `in vec4 v; in vec2 q; out vec4 o; uniform float mode; void main(){ if(mode>.5){ float k=smoothstep(1.,.1,length(q)); o=vec4(v.rgb*v.a*k,v.a*k); } else o=vec4(v.rgb*v.a,0.); }`;
+  const PFS = `in vec4 v; in vec2 q; out vec4 o; uniform float mode; void main(){ if(mode>.5){ float k=1.-smoothstep(.1,1.,length(q)); o=vec4(v.rgb*v.a*k,v.a*k); } else o=vec4(v.rgb*v.a,0.); }`;
   const comp = (vs, fs) => {
     const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, HEAD + fs]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x) }
     gl.bindAttribLocation(p, 0, vs === VS ? 'a' : 'p'); if (vs !== VS) { gl.bindAttribLocation(p, 1, 'k'); gl.bindAttribLocation(p, 2, 'c') } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));

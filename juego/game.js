@@ -39,14 +39,19 @@ async function finFanfarria(t) {
   if (!fan) return; let ya = 0; const salta = () => { if (!stopped()) ya = 1 }, t0 = T; big('Toca para continuar', 'w'); $('fight').addEventListener('pointerdown', salta); addEventListener('keydown', salta);
   try { while (fan && !ya && T - t0 < (fan.src ? 9000 : 1500)) { await wait(50); alive(t) } if (fan) callaFan() } finally { $('fight').removeEventListener('pointerdown', salta); removeEventListener('keydown', salta) }
 }
-const callaMus = () => { const m = mus; mus = null; musN = ''; if (!m) return; const v = m.volume, i = setInterval(() => { m.volume = Math.max(0, m.volume - v / 8); if (m.volume <= .01) { clearInterval(i); m.pause() } }, 40) };
+// Música: una sola pista (`mus`) para todo el juego, así nunca suenan dos. El volumen va por Web Audio (`musG`)
+// porque iPhone no deja cambiar audio.volume
+let musG = null, sonando = '';
+const callaMus = () => { musN = ''; if (!mus || !sonando) return; const c = ac.currentTime; sonando = ''; musG.gain.cancelScheduledValues(c); musG.gain.setTargetAtTime(0, c, .09); setTimeout(() => { if (!sonando) mus.pause() }, 380) };
 // En la fase 2 la misma música va un poco más rápido, sin cambiar de tono
-let ritmo = 1; const compas = v => { ritmo = v; if (mus) mus.playbackRate = v };
+let ritmo = 1; const compas = v => { ritmo = v; if (mus && sonando !== 'menu') mus.playbackRate = v };
 function music(n) {
   if (n) musN = n; if (fan && !mem.mute && (!n || n === 'menu')) return; if (fan) fan.src ? callaFan() : fan = null;
-  if (mus && (mem.mute || mus.dataset.n !== musN)) { mus.pause(); mus = null }
-  if (mem.mute || !ac || mus || !musN) return;
-  mus = new Audio(`snd/m_${musN}.mp3`); mus.dataset.n = musN; mus.loop = true; mus.volume = .32; mus.preservesPitch = true; mus.defaultPlaybackRate = mus.playbackRate = musN === 'menu' ? 1 : ritmo; mus.play().catch(() => { mus = null });
+  if (mem.mute || !ac || !musN) { if (mus) mus.pause(); sonando = ''; return }
+  if (!mus) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { } mus = new Audio(); mus.loop = true; mus.preservesPitch = true; musG = ac.createGain(); ac.createMediaElementSource(mus).connect(musG).connect(ac.destination) }
+  if (sonando !== musN) { sonando = musN; mus.src = `snd/m_${musN}.mp3`; const c = ac.currentTime; musG.gain.cancelScheduledValues(c); musG.gain.setValueAtTime(.32, c) }
+  mus.defaultPlaybackRate = mus.playbackRate = musN === 'menu' ? 1 : ritmo;
+  if (mus.paused) mus.play().catch(e => { if (e.name === 'NotAllowedError') sonando = '' });
 }
 addEventListener('pointerdown', () => { try { if (!ac) { ac = new (window.AudioContext || webkitAudioContext)(); for (const k of ['golpe_fuerte', 'golpe_ligero', 'parry', 'golpe_aire']) buf[k] = fetch(`snd/${k}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)) } ac.resume(); music() } catch { } }, true);
 
@@ -611,7 +616,7 @@ $('bHelp').onclick = $('bH2').onclick = () => { $('pause').close(); $('bGuia').h
 document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('bPause').onclick = () => { menuTxt(); $('pause').querySelector('h2').innerHTML = `Pausa${nivel()}`; $('pause').showModal() }; $('bExit').onclick = () => { $('pause').close(); R = null; go('title') };
 $('bSnd').onclick = () => { mem.mute = !mem.mute; save(); menuTxt(); music() };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { mus?.pause(); callaFan(.05) } else if (mus) mus.play().catch(() => { }); else music() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { mus?.pause(); callaFan(.05) } else { ac?.resume?.().catch(() => { }); music() } });
 let sw = null;
 $('fight').addEventListener('pointerdown', e => {
   if (e.target.closest('.hud button,#acts,#sel,.aim,#guia')) return; const b = e.target.closest('[data-m]'); if (b) return dodge(b.dataset.m, e);
