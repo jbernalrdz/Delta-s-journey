@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Delta prueba de luces</title>
+<meta name="claude:search" content="RPG de acción por turnos en español con Delta, el espadachín de SoulFighter. Tocas al momento del impacto para encadenar combos, defender y esquivar, y entre peleas armas tu build. Son 4 rivales en escenarios isométricos pixel art con luces, sombras y reflejos, y menús en abanico cortados en diagonal. También: roguelite, JRPG con golpes a tiempo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Anton;src:url(font/anton.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(font/bc700.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;src:url(font/bc800i.woff2)}@font-face{font-family:Barlow;font-weight:500;src:url(font/b500.woff2)}@font-face{font-family:Barlow;font-weight:600;src:url(font/b600.woff2)}
+:root{color-scheme:dark;--ink:#0a1230;--pan:#121d4a;--up:#1e2d6b;--bone:#f2f6ff;--dim:#b4c2ec;--ki:#3da9ff;--gold:#ffc94d;--red:#ff4763;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--ink);color:var(--bone);font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+h1,h2,h3,button,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif}h1,h2,h3,p{margin:0}
+/* Piezas cortadas: borde plateado detrás y placa delante, como las franjas de la chamarra de Delta */
+button{--f:#1b2a78;--e:#e9f1ff;--k:polygon(3% 10%,100% 0,97% 88%,0 100%);position:relative;isolation:isolate;font:italic 400 20px/1.05 Anton,"Barlow Condensed",sans-serif;letter-spacing:.02em;min-height:48px;border:0;padding:8px 16px;color:#fff;background:none;cursor:pointer;touch-action:manipulation}
+button::before,button::after{content:"";position:absolute;z-index:-1;clip-path:var(--k)}button::before{inset:-3px -4px -4px -5px;background:var(--e)}button::after{inset:0;background:var(--f)}
+button.go{--f:#16b4ff;--e:#fff;color:#041034}button:disabled{cursor:default}button:focus-visible{outline:0}button:focus-visible::before{background:var(--gold)}button:active{translate:2px 2px}
+.scr{position:absolute;inset:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#title{background:#0a1230 url(img/st_azotea.webp) 68% 100%/cover}#title::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a123033 30%,#0a1230 82%)}
+#title .art{position:absolute;left:50%;top:2%;width:min(118vw,62vh);transform:translateX(-50%);animation:fl 4s ease-in-out infinite alternate}@keyframes fl{to{transform:translate(-50%,12px)}}
+#title .menu{position:absolute;left:50%;bottom:calc(16px + var(--b));transform:translateX(-50%);width:min(100% - 32px,420px);display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+#title .new{grid-column:1/-1;min-height:54px;font-size:21px;--f:linear-gradient(100deg,#c3127a,#ff3fa6)}#title .new b{display:inline-block;font:600 14px/1 Barlow,sans-serif;letter-spacing:0;background:#fff;color:#a30d62;padding:4px 8px;margin-right:10px;transform:skewX(-12deg);vertical-align:3px}
+#title .logo{grid-column:1/-1;width:80%;height:auto;margin:0 auto -8px;display:block}#title h1{grid-column:1/-1;font:italic 400 clamp(36px,10.5vw,50px)/1 Anton,"Barlow Condensed",sans-serif;margin-bottom:6px;text-shadow:0 3px 0 #0a1230,0 0 24px #3da9ff}
+#title .go{grid-column:1/-1;font-size:26px;min-height:60px}#title [data-l][aria-pressed=true]{--f:#f2f6ff;--e:#16b4ff;color:#0a1230}#title .w{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:10px}#rec{grid-column:1/-1;color:var(--dim);font-size:15px}
+@media(min-width:760px){#title .art{left:30%;width:min(56vw,96vh)}#title .menu{left:auto;right:6vw;transform:none;bottom:9vh}#title::before{background:linear-gradient(90deg,#0a123022 30%,#0a1230e6 78%)}}
+@media(max-height:560px){#title .logo{width:48%}#title h1{font-size:36px}#title .go{min-height:48px}#title .menu{gap:7px;bottom:10px}}
+</style>
+<section class="scr" id="title"><img class="art" src="img/delta_cutin.webp" alt="Delta con su espada">
+  <div class="menu"><img class="logo" src="img/logo.webp" alt="SoulFighter" width="960" height="363"><h1>Delta: Filo del Silencio</h1>
+  <button data-l="0">Fácil</button><button data-l="1">Normal</button><button data-l="2">Difícil</button>
+  <button class="go" id="bPlay">Jugar</button><button class="new" id="bCalle"><b>Nuevo</b>Escenario: la calle</button><div class="w"><button id="bTrain">Entrenar</button><button id="bHelp">Cómo jugar</button></div><p id="rec"></p></div>
+</section>
+
+<style>
+#gl,#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fight::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,#060a22d9);pointer-events:none}
+/* Arriba: orden de turnos y pausa */
+#fight{--row:56px;--mb:calc(var(--row)*3 + 48px + var(--b));--sd:max(12px,calc(50% - 280px))}
+.hud{position:absolute;z-index:3;top:calc(8px + var(--t));left:max(10px,calc(50% - 600px));right:max(10px,calc(50% - 600px));display:flex;gap:10px;align-items:flex-start;pointer-events:none}.hud button{pointer-events:auto;padding:0;width:46px;min-height:46px;font-size:18px}
+.mid{display:grid;gap:12px;margin-left:auto}#bDev{display:grid;place-items:center}
+#turns{display:flex;align-items:center;gap:5px;height:50px}#turns span{flex:none;width:31px;height:34px;background:#e9f1ff;padding:2px;clip-path:polygon(12% 0,100% 6%,88% 100%,0 94%)}#turns img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 10%;background:var(--c);clip-path:inherit}#turns .e{background:var(--c)}#turns .un{background:#ff2f55}#turns .at{width:47px;height:50px;background:var(--gold);padding:3px;margin-right:4px;animation:tn .22s}#turns .un.at{background:#ff2f55}@keyframes tn{0%{transform:translateX(26px) scale(.7)}}
+/* Barras: la de Delta va sobre sus botones y la del rival a sus pies */
+.bar{position:relative}.bar .n{display:flex;align-items:baseline;gap:8px;font:italic 400 22px/1.1 Anton,"Barlow Condensed",sans-serif;text-shadow:0 2px 0 #060a22,2px 0 0 #060a22,-2px 0 0 #060a22}.bar .num{margin-left:auto;font-size:24px}
+.hp{height:19px;margin-top:3px;position:relative;background:#fff;clip-path:polygon(1.5% 0,100% 0,98.5% 100%,0 100%)}.hp::before{content:"";position:absolute;inset:3px;background:#0a1230}.hp i{position:absolute;inset:3px;transform-origin:left}.hp .lag{background:#ff4763;transition:transform .6s .25s}.hp .now{background:linear-gradient(#fff5 45%,transparent 45%),var(--c);transition:transform .2s}
+#me{position:absolute;z-index:3;left:var(--sd);right:var(--sd);bottom:var(--mb);padding-left:74px;pointer-events:none;filter:drop-shadow(0 3px 0 #060a22);transition:bottom .2s cubic-bezier(.2,1.3,.5,1)}
+#h0 .n{padding:0 4px 0 6px}#h0 img{position:absolute;left:-74px;top:-2px;width:72px;height:78px;object-fit:cover;object-position:50% 10%;background:#16b4ff;clip-path:polygon(14% 0,100% 7%,86% 100%,0 90%)}
+#mods{position:absolute;right:4px;top:calc(100% + 6px);display:flex;align-items:center;gap:10px;font:700 17px/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 2px 0 #060a22}
+#soul{display:flex;gap:4px;margin:5px 0 0 2px}#soul b{width:21px;height:24px;background:#e9f1ff;clip-path:polygon(50% 0,100% 38%,62% 100%,0 60%);position:relative}#soul b::after{content:"";position:absolute;inset:2.5px;background:#1c2760;clip-path:inherit}#soul b.on::after{background:linear-gradient(#e8fbff,#16b4ff 60%)}#soul.full b.on::after{animation:sf .5s infinite alternate}@keyframes sf{to{background:#fff}}
+.lv{display:inline-flex;gap:3px;vertical-align:-3px}.lv svg{width:21px;height:21px;fill:#2c3a7a;stroke:#0a1230;stroke-width:2}.lv .on{fill:var(--red)}#dots .lv{margin-left:auto}#dots .lv svg{width:30px;height:30px}
+.foes>div{position:absolute;z-index:1;left:0;top:0;width:158px;pointer-events:none;will-change:transform;filter:drop-shadow(0 2px 0 #060a22)}.foes img{display:none}.foes .n{font-size:18px;padding:0 5px}.foes .num{font-size:19px}.foes .hp{height:14px;margin-top:1px}.foes .hp::before,.foes .hp i{inset:2px}
+#next{width:max-content;max-width:100%;margin:3px auto 0;padding:4px 12px 5px;text-align:center;background:#0a1230e6;clip-path:polygon(0 0,100% 8%,96% 100%,5% 92%);font:700 15px/1.1 "Barlow Condensed",sans-serif}#next.un{background:#d3163f}#next b{display:block}
+/* Turno de Delta: golpes a la izquierda, especiales a la derecha */
+#acts,#sel{position:absolute;z-index:2;left:var(--sd);right:var(--sd);bottom:calc(18px + var(--b));height:calc(var(--row)*3 + 18px)}#acts{display:grid;grid-template:repeat(3,1fr)/1fr 1fr;grid-auto-flow:column;gap:9px 15px}
+#acts::before,#sel::before{content:"";position:absolute;z-index:-1;inset:-106px -40px -60px;background:radial-gradient(circle,#16b4ff 28%,transparent 30%) 0 0/9px 9px,#0d1a5e;clip-path:polygon(0 13%,100% 0,100% 100%,0 100%);opacity:.86;animation:sl .2s}@keyframes sl{0%{transform:translateY(60%)}}
+#acts button{min-height:0;text-align:left;padding:3px 10px 4px 14px;display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;column-gap:6px;font-size:clamp(15px,4.2vw,20px);white-space:nowrap;--f:#0a1230;--k:polygon(4% 0,100% 5%,97% 100%,0 94%);animation:fan .26s backwards cubic-bezier(.2,1.5,.5,1)}@keyframes fan{0%{transform:translate(var(--x),50px) rotate(8deg);opacity:0}}
+#acts button:nth-child(even){--k:polygon(0 6%,97% 0,100% 95%,3% 100%)}
+#acts small{grid-column:1;font:600 14px/1.2 Barlow,sans-serif;letter-spacing:0;color:#c9d8ff;font-style:normal}#acts .co{grid-column:2;grid-row:1/3;text-align:center;font:italic 400 22px/1 Anton,sans-serif}#acts .co em{display:block;font:600 13px/1 Barlow,sans-serif;letter-spacing:0}
+#acts .k{--f:linear-gradient(100deg,#0f4fd6,#16a4ff)}#acts .k small{color:#fff}#acts .s{--f:linear-gradient(100deg,#fff 30%,#ffd65c);--e:#16b4ff;color:#0a1230}#acts .s small{color:#26315e}#acts .s::before{animation:pu .45s infinite alternate}@keyframes pu{to{inset:-7px -8px -8px -9px}}
+#acts .h{--f:#e9f1ff;--e:#0f4fd6;color:#0a1230}#acts .h small{color:#33406f}#acts button:disabled{color:#8493c9;--f:#0a1230;--e:#4a5aa0}#acts button:disabled small{color:#8493c9}
+#acts u{display:inline-block;width:5px;height:14px;margin:0 1px;background:var(--gold);transform:skewX(-22deg);vertical-align:-2px}#acts .s u{background:#0f4fd6}#acts button:disabled u{background:#5c6bab}
+@media(hover:hover){#acts button:not(:disabled):hover{text-shadow:0 0 14px #fff8}#acts button:not(:disabled):hover::before{background:var(--gold)}}
+/* Elegir rival */
+#sel{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:4px 16px}#sel h3{font:italic 400 32px/1.1 Anton,sans-serif}#sel p{font:600 17px/1.3 Barlow,sans-serif;color:#dbe6ff}#sel button{grid-column:2;grid-row:1/3;min-height:56px;padding:8px 20px}
+.aim{position:absolute;z-index:2;left:0;top:0;padding:0;min-height:0;display:block}.aim::before,.aim::after{display:none}.aim i{position:absolute;inset:0;--g:linear-gradient(var(--gold) 0 0);background:var(--g) 0 0/26px 6px,var(--g) 0 0/6px 26px,var(--g) 100% 0/26px 6px,var(--g) 100% 0/6px 26px,var(--g) 0 100%/26px 6px,var(--g) 0 100%/6px 26px,var(--g) 100% 100%/26px 6px,var(--g) 100% 100%/6px 26px;background-repeat:no-repeat;filter:drop-shadow(0 0 0 #0a1230) drop-shadow(0 2px 0 #0a1230);animation:am .5s infinite alternate}@keyframes am{to{inset:-9px}}
+.aim b{position:absolute;left:50%;top:-40px;width:36px;height:32px;margin-left:-18px;background:#0a1230;clip-path:polygon(0 0,100% 0,50% 100%);animation:ar .4s infinite alternate}.aim b::after{content:"";position:absolute;inset:4px 7px 8px;background:var(--gold);clip-path:inherit}@keyframes ar{to{transform:translateY(12px)}}.aim:focus-visible i{--g:linear-gradient(#fff 0 0)}
+#dev{position:absolute;z-index:6;left:50%;bottom:calc(20px + var(--b));width:min(100% - 24px,400px);margin-left:calc(min(100% - 24px,400px)/-2);background:#0d1640f2;border-block:5px solid #fff;padding:14px 18px 16px;touch-action:manipulation}#dev h3{font:italic 400 22px/1.1 Anton,sans-serif;margin-bottom:8px}#dev label{display:flex;justify-content:space-between;font:600 16px/1.2 Barlow,sans-serif;margin-top:8px}#dev output{color:var(--gold)}#dev input{width:100%;height:40px;margin:0;accent-color:#16b4ff}#dev p{font-size:14px;color:var(--dim)}#dev div{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-top:10px}#dev button{font-size:17px;padding:8px 6px}
+/* Golpe y defensa */
+#big{position:absolute;z-index:2;left:50%;bottom:calc(26px + var(--b));width:min(100% - 36px,480px);height:150px;margin-left:calc(min(100% - 36px,480px)/-2);padding:0;font-size:62px;rotate:-4deg;text-shadow:4px 4px 0 #0a1230;animation:bg .16s cubic-bezier(.2,1.8,.5,1)}@keyframes bg{0%{transform:scale(1.35);opacity:0}}
+#big.a{--f:radial-gradient(circle,#ffffff38 26%,transparent 28%) 0 0/10px 10px,linear-gradient(100deg,#0f4fd6 20%,#16b4ff);--k:polygon(6% 14%,58% 5%,62% 0,100% 9%,94% 82%,70% 88%,66% 100%,0 90%)}
+#big.d{--f:repeating-linear-gradient(115deg,#fff 0 26px,#dbe6fb 26px 52px);--e:#0f4fd6;--k:polygon(8% 0,92% 0,100% 40%,88% 100%,12% 100%,0 40%);color:#0f3fc0;text-shadow:4px 4px 0 #a9c4f5}
+#big i{display:flex;justify-content:center;gap:7px;margin-top:8px}#big i u{width:13px;height:22px;background:#0a1230;transform:skewX(-22deg);box-shadow:0 0 0 2px #fff}#big.d i u{background:#c3d3f2;box-shadow:0 0 0 2px #0f4fd6}#big i .on{background:var(--gold)}#big i .at{animation:at .28s infinite alternate}@keyframes at{to{background:#fff}}
+#big.w{height:64px;bottom:calc(60px + var(--b));font-size:34px;rotate:-3deg;--f:#0a1230;--e:#16b4ff;pointer-events:none}#big.w.f{--e:#ff4763}#big.p{animation:pr .12s}@keyframes pr{50%{transform:scale(.93)}}
+/* Esquiva: rosa de cuatro filos */
+#pad{position:absolute;z-index:2;left:50%;bottom:calc(14px + var(--b));width:264px;height:244px;margin-left:-132px;animation:bg .16s}#pad::before{content:"";position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;background:#fff;border:6px solid #d3163f;transform:rotate(45deg)}
+#pad button{position:absolute;padding:0;--f:linear-gradient(#ff3d62,#b30d34);--e:#fff;display:grid;place-items:center;min-height:0}#pad button::before{inset:-5px}
+#pad [data-m=u],#pad [data-m=d]{left:85px;width:94px;height:102px}#pad [data-m=l],#pad [data-m=r]{top:75px;width:112px;height:94px}
+#pad [data-m=u]{top:0;--k:polygon(50% 0,100% 58%,68% 100%,32% 100%,0 58%)}#pad [data-m=d]{bottom:0;--k:polygon(32% 0,68% 0,100% 42%,50% 100%,0 42%)}#pad [data-m=l]{left:0;--k:polygon(0 50%,58% 0,100% 32%,100% 68%,58% 100%)}#pad [data-m=r]{right:0;--k:polygon(42% 0,100% 50%,42% 100%,0 68%,0 32%)}
+#pad svg{width:42px;height:42px;filter:drop-shadow(2px 3px 0 #5e0620)}#pad .on{--f:#fff;--e:#16b4ff;color:#0f4fd6}#pad .on svg{filter:none}#pad .tip::before{background:var(--gold)}
+/* Nombre del ataque al elegirlo */
+#spl{position:absolute;z-index:5;left:-6%;right:-6%;top:47%;padding:12px 9% 16px;rotate:-9deg;pointer-events:none;font:italic 400 clamp(46px,14vw,104px)/1 Anton,"Barlow Condensed",sans-serif;color:#fff;text-shadow:5px 5px 0 #0a1230;background:radial-gradient(circle,#ffffff40 26%,transparent 28%) 0 0/12px 12px,linear-gradient(100deg,#0f4fd6,#16b4ff);border-block:7px solid #fff;clip-path:polygon(0 12%,100% 0,100% 90%,0 100%);animation:sp .5s both cubic-bezier(.1,.9,.3,1)}#spl.h{background:linear-gradient(100deg,#0f4fd6,#7be0ff)}@keyframes sp{0%{transform:translateX(-105%)}30%,70%{transform:none}100%{transform:translateX(105%)}}
+#cut{position:absolute;inset:20% 0 34%;z-index:5;background:radial-gradient(circle,#ffffff30 26%,transparent 28%) 0 0/14px 14px,linear-gradient(100deg,#0a1230 5%,var(--c) 75%);border-block:9px solid #fff;clip-path:polygon(0 14%,100% 0,100% 86%,0 100%);overflow:hidden;pointer-events:none;animation:cu .22s}#cut img{position:absolute;height:150%;top:-14%;left:-4%}#cut b{position:absolute;right:5%;bottom:20%;width:58%;text-align:right;font:italic 400 clamp(40px,12vw,88px)/1 Anton,sans-serif;text-shadow:5px 5px 0 #0a1230;rotate:-6deg}@keyframes cu{0%{transform:translateX(-100%)}}
+#ban{position:absolute;left:-4%;right:-4%;top:27%;z-index:4;text-align:center;rotate:-4deg;background:#0a1230;border-block:6px solid #fff;padding:14px 9% 16px;pointer-events:none;font:italic 400 44px/1.05 Anton,sans-serif;animation:cu .2s}#ban small{display:block;margin-top:5px;font:600 17px/1.3 Barlow,sans-serif;color:#dbe6ff}
+#load{position:absolute;inset:0;z-index:9;background:var(--ink);display:grid;place-content:center;gap:12px;text-align:center;font:italic 400 30px/1 Anton,sans-serif}#load i{display:block;width:220px;height:14px;transform:skewX(-22deg);background:linear-gradient(90deg,var(--ki) var(--v),var(--up) 0)}
+@media(orientation:portrait){#big{height:140px;bottom:calc(30px + var(--b));font-size:58px}#pad{scale:.82;transform-origin:50% 100%}}
+@media(orientation:landscape){#fight{--sd:max(12px,calc(50% - 600px));--row:58px}#me,#acts,#sel{right:auto;width:min(46%,470px)}#me{bottom:calc(46px + var(--b))}#fight[data-m] #me{bottom:var(--mb)}#acts::before,#sel::before{inset:-112px -44px -60px -600px;clip-path:polygon(0 0,93% 9%,100% 100%,0 100%)}#acts button{font-size:20px}#spl{top:36%}#big{height:128px;bottom:24px}.foes>div{width:200px}}
+@media(min-width:760px) and (min-height:521px){#turns{zoom:1.25}}
+@media(max-height:520px){#fight{--row:48px;--mb:calc(var(--row)*3 + 42px)}#acts,#sel{bottom:12px}#acts button{font-size:17px}#me{padding-left:66px}#h0 img{left:-66px;width:64px;height:70px}#fight:not([data-m]) #me{width:min(38%,330px);bottom:38px}#big{height:92px;width:min(52%,420px);left:auto;right:16px;margin:0;bottom:14px;font-size:44px}#big i{margin-top:3px}#big.w{height:50px;font-size:26px;bottom:20px}#pad{left:auto;right:12px;bottom:6px;scale:.86;transform-origin:100% 100%}#ban{top:34%;font-size:32px}.foes>div{width:158px}}
+@media(max-width:379px){#turns span:nth-child(n+8){display:none}#acts{column-gap:12px}#acts button{padding:2px 8px 3px 11px}#acts .dn{display:none}}
+@media(max-height:700px) and (orientation:portrait){#fight{--row:48px}#big{height:116px;font-size:50px}#pad{scale:.72}}
+</style>
+<section class="scr" id="fight" hidden><canvas id="gl" hidden></canvas><canvas id="cv"></canvas>
+  <div class="hud"><div id="turns" role="img"></div><div class="mid"><button id="bPause" aria-label="Pausa">II</button><button id="bDev" aria-label="Ajustar luces"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 1.800v2.600M12 19.600v2.600M1.800 12h2.600M19.600 12h2.600M4.800 4.800l1.800 1.800M17.400 17.400l1.800 1.800M19.200 4.800l-1.800 1.800M6.600 17.400l-1.800 1.800"/></svg></button></div></div>
+  <div class="foes"><div class="bar" id="h1"></div></div><div id="aims"></div>
+  <div id="me"><div class="bar" id="h0"></div><div id="soul"></div></div>
+  <div id="sel" hidden></div><div id="acts" hidden></div><button id="big" hidden></button><div id="pad" hidden></div>
+  <div id="dev" hidden><h3>Desarrollo: luces</h3>
+    <label for="osc">Oscuridad <output id="oscV">50</output></label><input type="range" id="osc" min="0" max="100" step="1">
+    <label for="luc">Luces <output id="lucV">50</output></label><input type="range" id="luc" min="0" max="100" step="1">
+    <p>El combate espera mientras ajustas.</p><div><button id="devR">Restablecer</button><button class="go" id="devX">Seguir peleando</button></div></div>
+  <div id="fx"></div><div id="load" hidden>Cargando<i></i></div>
+</section>
+
+<style>
+#camp{background:#0a1230 url(img/st_parque.webp) 50% 100%/cover}#camp::before{content:"";position:absolute;inset:0;background:#0a1230c9}
+#camp .in{position:absolute;inset:0;overflow:auto;padding:calc(18px + var(--t)) max(16px,calc(50% - 450px)) calc(18px + var(--b));display:flex;flex-direction:column;gap:14px}#camp h2{font:italic 400 40px/1.1 Anton,sans-serif}#camp .sub{color:var(--dim);margin-top:4px}
+#dots{display:flex;gap:8px;align-items:center}#dots img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 10%;background:var(--c)}#dots .to{opacity:.4}#dots .at{box-shadow:0 0 0 3px var(--gold)}
+.ops{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.ops button{--f:#0f1a52;--e:var(--c);--k:polygon(1.5% 3%,100% 0,98.5% 96%,0 100%);display:grid;grid-template-columns:62px 1fr;gap:3px 14px;text-align:left;padding:16px 20px 16px 16px;align-content:start;align-items:start;min-height:118px;animation:up .3s backwards}.ops button:nth-child(even){--k:polygon(0 0,98.5% 3%,100% 100%,1.5% 97%)}@keyframes up{0%{transform:translateX(60px) rotate(3deg);opacity:0}}
+.ops .ic{grid-row:span 3;width:62px;height:66px;background:var(--c);padding:14px;color:#0a1230;clip-path:polygon(10% 0,100% 8%,90% 100%,0 90%)}.ops svg,.pill svg{display:block;width:100%;height:100%}.ops b{font:italic 400 25px/1.1 Anton,sans-serif}.ops em{font:600 15px/1.2 Barlow,sans-serif;letter-spacing:0;color:var(--c)}.ops span{font:500 16px/1.35 Barlow,sans-serif;letter-spacing:0;color:#e6edff}
+@media(hover:hover){.ops button:hover{--f:#1c2f8a}}
+.cols{display:grid;gap:14px}@media(min-width:760px){.cols{grid-template-columns:1fr 1fr;align-items:start}}.box{background:var(--pan);padding:14px;border-top:4px solid #e9f1ff}.box h3{font:italic 400 22px/1.1 Anton,sans-serif;line-height:1.1;margin-bottom:8px}
+.st{display:grid;grid-template-columns:1fr auto 44px 44px;gap:8px;align-items:center;padding:4px 0}.st p{font-size:14px;color:var(--dim);line-height:1.2}.st strong{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif;color:var(--bone)}.st .num{font-size:24px;font-weight:700;width:26px;text-align:right}.st button{min-height:44px;padding:0;font-size:24px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{display:flex;align-items:center;gap:6px;background:var(--up);border-radius:6px;padding:4px 9px 4px 5px;font-size:15px}.pill i{width:22px;height:22px;border-radius:4px;background:var(--c);color:#0a1230;padding:4px}
+.foe{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}.foe img{width:84px;height:84px;border-radius:12px;object-fit:cover;object-position:50% 10%;background:var(--c)}.foe p{color:var(--dim);font-size:15px;line-height:1.3}#camp .go{font-size:24px;min-height:58px;width:100%}
+#end .pic{height:min(34vh,300px);background:radial-gradient(circle,#ffffff38 26%,transparent 28%) 0 0/12px 12px,linear-gradient(100deg,#0f4fd6,#16b4ff);clip-path:polygon(0 6%,100% 0,97% 100%,3% 94%);overflow:hidden;position:relative}#end .pic img{position:absolute;left:50%;top:4px;height:150%;transform:translateX(-50%)}.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.sum div{background:var(--up);border-radius:8px;padding:8px 4px;font-size:14px;color:var(--dim)}.sum b{display:block;font:700 28px/1.1 "Barlow Condensed",sans-serif;color:var(--bone)}
+</style>
+<section class="scr" id="camp" hidden><div class="in" id="ci"></div></section>
+
+<style>
+dialog{border:0;border-block:6px solid #fff;background:var(--pan);color:var(--bone);width:min(100% - 32px,480px);max-height:88%;padding:20px;overflow:auto}dialog::backdrop{background:#0a1230cc}dialog h2{font:italic 400 38px/1.1 Anton,sans-serif;margin-bottom:12px}dialog .bt{display:grid;gap:8px;margin-top:16px}
+#help dl{margin:0;display:grid;gap:12px}#help dt{font:italic 400 20px/1.1 Anton,sans-serif;color:var(--gold)}#help dd{margin:2px 0 0;line-height:1.35}
+</style>
+<dialog id="help"><h2>Cómo jugar</h2><dl>
+  <div><dt>Toca cuando el anillo se cierre</dt><dd>El anillo grande se encoge hasta el pequeño. Toca cualquier parte de la pantalla justo cuando se junten, o usa la barra espaciadora.</dd></div>
+  <div><dt>Elige ataque y luego rival</dt><dd>A la izquierda están los golpes que dan alma y Tomar aire. A la derecha, las tres especiales. Después toca al rival que quieras golpear, o Volver para cambiar de ataque.</dd></div>
+  <div><dt>Combos: un toque por golpe</dt><dd>Los puntos dorados de cada ataque dicen cuántos toques pide. Cada golpe a tiempo hace +50% de daño. Si fallas uno, el combo se corta y pierdes los que faltaban.</dd></div>
+  <div><dt>Defensa a tiempo: 50% menos daño</dt><dd>Los rivales también encadenan golpes: toca en cada uno. Si defiendes todos, ganas 1 de alma.</dd></div>
+  <div><dt>Anillo rojo: esquiva</dt><dd>Es imparable, no lo puedes cubrir. Cuando se cierre, desliza hacia donde apunta la flecha. En PC usa las flechas o WASD. Si aciertas, no recibes daño.</dd></div>
+  <div><dt>Vibración</dt><dd>En Android el celular vibra distinto al acertar, completar un combo, recibir daño o cuando viene un imparable. Se quita en Pausa.</dd></div>
+  <div><dt>Tres vidas</dt><dd>Si caes, pierdes una, repites la pelea y conservas tu build.</dd></div>
+  <div><dt>Turnos por agilidad</dt><dd>La fila de retratos de arriba muestra quién sigue. Con más agilidad puedes atacar dos veces seguidas; con menos, te pueden atacar dos veces.</dd></div>
+  <div><dt>Suerte</dt><dd>Sube tus críticos y la probabilidad de que un bloqueo a tiempo deje el daño en cero.</dd></div>
+  <div><dt>Alma</dt><dd>El pomo y el tajo la generan y las habilidades la gastan. Con 6 puedes soltar el Filo del Silencio.</dd></div>
+  <div><dt>Arma tu build</dt><dd>Entre peleas eliges una mejora, equipo y repartes 4 puntos. Las opciones del mismo color se potencian entre sí.</dd></div>
+</dl><div class="bt"><button class="go" data-x>Entendido</button></div></dialog>
+<dialog id="pause"><h2>Pausa</h2><div class="bt"><button class="go" data-x>Continuar</button><button id="bLuz"></button><button id="bSnd"></button><button id="bVib" hidden></button><button id="bH2">Cómo jugar</button><button id="bExit">Salir al menú</button></div></dialog>
+
+<script src="sprites.js"></script><script src="engine.js"></script><script src="arena.js"></script><script src="fx.js"></script><script src="game.js"></script>
+</body></html>
