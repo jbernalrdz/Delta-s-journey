@@ -3,7 +3,10 @@ const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced
 const KEY = 'delta-heroe-v3';
 let mem = { lv: 1, mute: false, best: [], luz: true, vib: true };
 try { mem = { ...mem, ...JSON.parse(localStorage.getItem(KEY)) } } catch { }
-const OSC = 65, LUC = 75; // oscuridad y luces, iguales en todos los escenarios
+const OSC = 65, LUC = 75; // oscuridad y luces de fábrica, iguales en todos los escenarios
+mem.osc ??= OSC; mem.luc ??= LUC;
+// Cuánto cambian contra lo de fábrica: [claridad del lugar, fuerza de las luces]
+const ajuste = () => [mem.osc <= OSC ? 1 + (OSC - mem.osc) / OSC * .7 : 1 - (mem.osc - OSC) / (100 - OSC) * .68, mem.luc <= LUC ? .25 + .75 * mem.luc / LUC : 1 + (mem.luc - LUC) / (100 - LUC) * .8];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)) } catch { } };
 let R = null, S = null, scr = 'title', token = 0;
 // train: '' en la partida, 'libre' en Entrenar, 'guia' en la primera pelea. lec: lección en curso
@@ -182,7 +185,7 @@ function scene(dt, shk) {
   FXS = FXS.filter(f => T - f.t < 300); const fx = FXS.map(f => { const im = pic('fx_' + f.k); return im && { im, n: Math.min(3, (T - f.t) / 75 | 0), x: px(f.i), y: py(f.i) - 130 * s, z: 250 * s * f.big } }).filter(Boolean);
   dimK += ((q ? 1 : target ? 1.25 : 0) - dimK) * Math.min(1, dt / 120);
   { const j = S.foes.findIndex(f => f.F.fase && f.ehp > 0) + 1; cos += ((j && cosOn ? 1 : 0) - cos) * Math.min(1, dt / 700); if (j) { cosC = KI(j); cosP = [px(j) / PX, (py(j) - 110 * s) / PX] } if (cos > .02 && !calm && Math.random() < cos * .3 * S1) FX.ember(rnd(0, W), rnd(H * .1, H * .8), rnd(0, 60), cosC.map(v => v * 2.6 + .5), { vx: rnd(-8, 8), vz: rnd(8, 30), life: 2600, s: rnd(2, 4) }) }
-  return FX.render({ cosmo: { col: [...cosC, cos], xy: cosP }, W, H, dt, T, dpr, real, calm, room: rm, chars, lights, fx, sigs: [{ im: SIG, x: D.x, y: D.y - 4 * s, r: 150 * s * (.7 + .3 * sigA), rot: T / 2600, a: sigA, col: [.3, 1.05, 3.2] }, { im: SIG, x: M.x, y: M.y - 4 * s, r: mr, rot: -T / 1500 - markR() / 60, a: aimA * 1.15, col: KI(tgt).map(v => v * 3 + .25) }], amb: rm.amb, dark: 2 ** ((50 - OSC) / 16), light: (LUC / 50) ** 1.6, cam: [W * cam.x, H * cam.y, cam.z], shake: shk, dim: dimK * .55, flash: Math.max(0, flash) * .8, ca: .0012 + shake * .0009 });
+  const aj = ajuste(); return FX.render({ cosmo: { col: [...cosC, cos], xy: cosP }, W, H, dt, T, dpr, real, calm, room: rm, chars, lights, fx, sigs: [{ im: SIG, x: D.x, y: D.y - 4 * s, r: 150 * s * (.7 + .3 * sigA), rot: T / 2600, a: sigA, col: [.3, 1.05, 3.2] }, { im: SIG, x: M.x, y: M.y - 4 * s, r: mr, rot: -T / 1500 - markR() / 60, a: aimA * 1.15, col: KI(tgt).map(v => v * 3 + .25) }], amb: rm.amb, ajuste: aj, dark: 2 ** ((50 - OSC) / 16) * aj[0], light: (LUC / 50) ** 1.6 * aj[1], cam: [W * cam.x, H * cam.y, cam.z], shake: shk, dim: dimK * .55, flash: Math.max(0, flash) * .8, ca: .0012 + shake * .0009 });
 }
 // Cosmos de la fase 2: cuánto se ve, su color y de quién sale
 let cos = 0, cosOn = 0, cosC = [0, 0, 0], cosP = [0, 0];
@@ -247,7 +250,7 @@ function drawRing(s) {
 }
 
 function tick(ts) {
-  requestAnimationFrame(tick); let dt = Math.min(50, ts - last); real += (ts - last - real) * .1; last = ts; if (stopped()) return;
+  requestAnimationFrame(tick); let dt = Math.min(50, ts - last); real += (ts - last - real) * .1; last = ts; if (stopped()) { if (scr === 'fight' && $('luces').open) draw(0); return }
   if (rateT > 0) { rateT -= dt; dt *= rate } else rate = 1;
   // En la guía el tiempo se detiene justo cuando hay que tocar
   if (lec?.espera && ring && !ring.press && !ring.done && T + dt > ring.t1 - 6) { dt = Math.max(0, ring.t1 - 6 - T); if (!ring.av) { ring.av = 1; buzz('toque'); if (!ring.dir) $('big').firstChild.data = '¡Toca ahora!' } }
@@ -635,7 +638,15 @@ addEventListener('keydown', e => {
 });
 const vibTxt = () => { $('bVib').hidden = !canVib; $('bVib').textContent = mem.vib ? 'Quitar vibración' : 'Activar vibración' };
 $('bVib').onclick = () => { mem.vib = !mem.vib; save(); vibTxt(); buzz('combo') }; vibTxt();
-const luzTxt = () => { $('bLuz').textContent = mem.luz && FX ? 'Quitar efectos de luz' : 'Activar efectos de luz'; $('bLuz').hidden = !FX };
+// Panel de luz: abajo y sin tapar la pelea, para ver el cambio al mover
+const luzTxt = () => {
+  $('bLuz').textContent = mem.luz && FX ? 'Quitar efectos de luz' : 'Activar efectos de luz'; $('bLuces').hidden = !FX;
+  for (const k of ['osc', 'luc']) { $(k).value = mem[k]; $(k).disabled = !mem.luz; $(k + 'V').textContent = mem[k]; $(k).style.setProperty('--p', mem[k] + '%') }
+};
+for (const k of ['osc', 'luc']) { $(k).oninput = () => { mem[k] = +$(k).value; luzTxt() }; $(k).onchange = save }
+$('bLuces').onclick = () => { $('pause').close(); luzTxt(); $('luces').showModal() };
+$('bFab').onclick = () => { mem.osc = OSC; mem.luc = LUC; save(); luzTxt(); snd('ui_mover') };
+$('luces').addEventListener('close', () => { save(); if (scr === 'fight') $('pause').showModal() });
 $('bLuz').onclick = () => { mem.luz = !mem.luz; save(); luzTxt(); snd('ui_mover') }; luzTxt();
 addEventListener('resize', fit); new ResizeObserver(fit).observe(cv);
 

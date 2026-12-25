@@ -17,7 +17,7 @@ vec3 lit(vec3 p, vec3 n, float gloss, vec4 s, out vec3 spec){ vec3 o=AMB*(.72+.2
 float hs(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y); }`;
   const F = {
-    room: LIT + `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t,d,ro; uniform vec4 G,CO; uniform vec2 CB; uniform float T;
+    room: LIT + `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t,d,ro; uniform vec4 G,CO; uniform vec2 CB,EX; uniform float T;
 // Cosmos de la fase 2: nebulosa y estrellas del color del jefe sobre el escenario oscurecido. m: cuánto se ve (fondo o piso)
 float nb(vec2 q){ return ns(q)*.54+ns(q*2.1+7.)*.29+ns(q*4.6+3.)*.17; }
 float es(vec2 p, float c, float um){ vec2 g=floor(p/c), f=mod(p,c); float h=hs(g*.37+c), k=hs(g*.91+3.); vec2 o=floor(vec2(hs(g+5.),hs(g+9.))*(c-2.)); return step(um,h)*step(o.x,f.x)*step(f.x,o.x+.99)*step(o.y,f.y)*step(f.y,o.y+.99)*(.45+.55*sin(T*(1.5+k*3.)+k*40.)); }
@@ -33,8 +33,8 @@ void main(){ ivec2 sz=textureSize(t,0), c=ivec2(floor(uv*vec2(sz))); vec4 a=texe
  float em=i.b;
  vec3 lx=texelFetch(t,min(c+ivec2(1,0),sz-1),0).rgb-a.rgb, ly=texelFetch(t,min(c+ivec2(0,1),sz-1),0).rgb-a.rgb; float bx=dot(lx,vec3(.33)), by=dot(ly,vec3(.33));
  n=normalize(n-vec3(.7071,-.7071,0.)*bx*1.3+vec3(-.3536,-.3536,.866)*by*1.3);
- float wet=0.; if(id==4){ if(G.w>0.){ vec3 le=pow(textureLod(ro,uv,1.3).rgb,vec3(2.2)), av=pow(textureLod(ro,uv,5.).rgb,vec3(2.2)); alb=mix(mix(alb,le,.55),av,.12); } o=vec4(cosmo(alb*(G.w>0.?.92:1.05*min(DV.x,1.6)),px,1.),1.); return; } if(id==0&&z<1.){ float f=ns(w*.55+3.7)*.65+ns(w*1.7)*.35; wet=smoothstep(.5,.62,f)*min(1.,G.z); alb*=1.-.45*wet; n=normalize(mix(n,vec3(0,0,1),wet)); n.xy+=wet*.05*vec2(sin(T*1.7+w.x*9.),cos(T*1.3+w.y*8.)); n=normalize(n); }
- vec3 sp; vec4 s=texture(sh,gl_FragCoord.xy/RES); if(id!=0||z>1.) s*=.0; vec3 li=lit(p,n,id==0?.18+wet*1.3:.12,s,sp); if(G.w>0.) { float so=max(max(s.r,s.g),max(s.b,s.a)); li=vec3(.6)*(1.-.68*so)+li*.42; }
+ float wet=0.; if(id==4){ if(G.w>0.){ vec3 le=pow(textureLod(ro,uv,1.3).rgb,vec3(2.2)), av=pow(textureLod(ro,uv,5.).rgb,vec3(2.2)); alb=mix(mix(alb,le,.55),av,.12); alb*=EX.x*mix(1.,EX.y,smoothstep(.12,.6,max(alb.r,max(alb.g,alb.b)))); } o=vec4(cosmo(alb*(G.w>0.?.92:1.05*min(DV.x,1.6)),px,1.),1.); return; } if(id==0&&z<1.){ float f=ns(w*.55+3.7)*.65+ns(w*1.7)*.35; wet=smoothstep(.5,.62,f)*min(1.,G.z); alb*=1.-.45*wet; n=normalize(mix(n,vec3(0,0,1),wet)); n.xy+=wet*.05*vec2(sin(T*1.7+w.x*9.),cos(T*1.3+w.y*8.)); n=normalize(n); }
+ vec3 sp; vec4 s=texture(sh,gl_FragCoord.xy/RES); if(id!=0||z>1.) s*=.0; vec3 li=lit(p,n,id==0?.18+wet*1.3:.12,s,sp); if(G.w>0.) { float so=max(max(s.r,s.g),max(s.b,s.a)); li=(vec3(.6)*(1.-.68*so)+li*.42*mix(1.,EX.y,.6))*EX.x; }
  o=vec4(cosmo(alb*li+sp*.5+alb*em*DV.y*(1.25+.3*sin(T*7.+w.x*3.)),px,.0)+alb*(li-.6)*CO.a*.22*step(.5,G.w),1.); }`,
     sprite: LIT + `in vec2 uv,pos,q; out vec4 o; uniform sampler2D t; uniform vec4 FT; uniform float flip,hit,mode,T; uniform vec4 tint,CO; uniform vec2 tx,RS; uniform sampler2D ro;
 // Color del escenario alrededor de un punto (l: qué tan difuso); en la fase 2 va oscurecido y con el color del jefe
@@ -136,7 +136,7 @@ void main(){ vec2 u=vec2(uv.x,uv.y), s=vec2(u.x,1.-u.y)*C, off=vec2(0.); float g
       gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD);
 
       // 2. Escena con luz
-      into(B.sc); gl.disable(gl.BLEND); use('room', { ...cam, ...lights, P: rect(0, 0, rm.w * 2, rm.h * 2), UV: [0, 0, 1, 1], t: room.t, d: room.d, ro: room.e, G: [rm.cx, rm.cy, rm.wet, rm.fondo], CO: s.cosmo.col, CB: s.cosmo.xy, T: T / 1000 }); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); quad(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      into(B.sc); gl.disable(gl.BLEND); use('room', { ...cam, ...lights, P: rect(0, 0, rm.w * 2, rm.h * 2), UV: [0, 0, 1, 1], t: room.t, d: room.d, ro: room.e, G: [rm.cx, rm.cy, rm.wet, rm.fondo], CO: s.cosmo.col, CB: s.cosmo.xy, EX: s.ajuste, T: T / 1000 }); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); quad(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       for (const { im, x, y, r, rot, a, col } of s.sigs) if (a > .02) { const P = []; for (let i = 0; i < 4; i++) { const n = rot + Math.PI / 4 + i * Math.PI / 2; P.push(x + Math.cos(n) * r * 1.414, y + Math.sin(n) * r * .707) } use('sprite', { ...cam, P, UV: [0, 0, 1, 1], t: sheet(im), mode: 1, tint: [...col, a], tx: [0, 0] }); quad() }
       for (const c of s.chars) { use('blob', { ...cam, P: rect(c.x - 92 * c.s, c.y - 38 * c.s, 184 * c.s, 68 * c.s), UV: [0, 0, 1, 1], tint: [0, 0, 0, (c.velo ? .2 : .5) * c.sal], mode: 0 }); quad() }
       const spr = (c, o) => { use('sprite', { ...cam, ...lights, ro: room.e, RS: [rm.w * 2, rm.h * 2], CO: s.cosmo.col, P: body(c), UV: uvOf(c), t: sheet(c.im), tx: [1 / c.im.width, 1 / c.im.height], FT: [c.x, c.y, ...toW(c.x, c.y)], flip: c.flip, hit: c.hit, mode: 0, T: T / 1000, tint: [1, 1, 1, c.sal], ...o }); quad() };
